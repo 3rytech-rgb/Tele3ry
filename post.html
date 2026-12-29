@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tele3ry</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23000'/><text x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='bold' text-anchor='middle' fill='%23fff'>T</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html">Tele<span>3ry</span></a>
+  <nav class="nav">
+    <a href="index.html">Posts</a>
+    <a href="write.html">Write</a>
+  </nav>
+</header>
+
+<main class="page" id="post-page" hidden>
+  <header class="post-header">
+    <h1 class="post-title" id="post-title"></h1>
+    <p class="post-meta" id="post-meta"></p>
+  </header>
+  <article class="content" id="post-content"></article>
+  <footer class="footer">
+    <span><a href="index.html">Tele3ry</a></span>
+    <span id="post-share"></span>
+  </footer>
+</main>
+
+<main class="page" id="post-notfound" hidden>
+  <h1 class="post-title">Post not found</h1>
+  <p>This post only exists in the browser that published it — or the link is incomplete.</p>
+  <p><a href="index.html">Back to all posts</a> · <a href="write.html">Write a new one</a></p>
+</main>
+
+<script src="js/store.js"></script>
+<script>
+(() => {
+  'use strict';
+  const params = new URLSearchParams(location.search);
+  const slug = params.get('s');
+  let post = null;
+  let shared = false;
+
+  if (slug) post = getPost(slug);
+  if (!post && location.hash.indexOf('#p=') === 0) {
+    post = decodePost(location.hash.slice(3));
+    shared = !!post;
+  }
+
+  const page = document.getElementById('post-page');
+  const notFound = document.getElementById('post-notfound');
+
+  if (!post) {
+    document.title = 'Post not found — Tele3ry';
+    notFound.hidden = false;
+    return;
+  }
+
+  page.hidden = false;
+  const title = post.title || 'Untitled';
+  document.title = title + ' — Tele3ry';
+  document.getElementById('post-title').textContent = title;
+  document.getElementById('post-meta').textContent =
+    [post.author || 'Anonymous', formatDate(post.createdAt)].filter(Boolean).join(' · ');
+  document.getElementById('post-content').innerHTML = sanitizeHTML(post.content || '');
+
+  if (post.css && post.css.trim()) {
+    const style = document.createElement('style');
+    style.id = 'post-css';
+    style.textContent = post.css;
+    document.head.appendChild(style);
+  }
+
+  const shareEl = document.getElementById('post-share');
+  if (shared) {
+    const note = document.createElement('span');
+    note.textContent = 'Shared post';
+    shareEl.appendChild(note);
+  } else if (slug) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-ghost btn-small';
+    btn.textContent = 'Copy share link';
+    btn.addEventListener('click', async () => {
+      const link = location.origin + location.pathname + '#p=' + encodePost(post);
+      try {
+        await navigator.clipboard.writeText(link);
+        btn.textContent = 'Link copied';
+      } catch {
+        window.prompt('Copy this share link:', link);
+      }
+      setTimeout(() => { btn.textContent = 'Copy share link'; }, 2500);
+    });
+    shareEl.appendChild(btn);
+  }
+})();
+</script>
+</body>
+</html>

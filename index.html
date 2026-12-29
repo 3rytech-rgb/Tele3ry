@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tele3ry — publish anything, CSS included</title>
+  <meta name="description" content="A tiny Telegraph-style publisher that renders your CSS. No account, no backend.">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23000'/><text x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='bold' text-anchor='middle' fill='%23fff'>T</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html">Tele<span>3ry</span></a>
+  <nav class="nav">
+    <a href="index.html">Posts</a>
+    <a href="write.html">Write</a>
+  </nav>
+</header>
+
+<main class="page">
+  <section class="home-hero">
+    <h1>Publish anything.<br>CSS included.</h1>
+    <p>A tiny Telegraph-style publisher that actually renders your stylesheet. No account, no backend.</p>
+  </section>
+
+  <ul class="post-list" id="post-list"></ul>
+  <p class="empty" id="empty" hidden>No posts yet. <a href="write.html">Write the first one.</a></p>
+
+  <footer class="footer">
+    <span>Tele3ry</span>
+    <span>Static site · GitHub Pages</span>
+  </footer>
+</main>
+
+<script src="js/store.js"></script>
+<script>
+(() => {
+  'use strict';
+  const list = document.getElementById('post-list');
+  const empty = document.getElementById('empty');
+  const posts = allPosts();
+  if (!posts.length) {
+    empty.hidden = false;
+    return;
+  }
+  for (const post of posts) {
+    const li = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = 'post.html?s=' + encodeURIComponent(post.slug);
+
+    const title = document.createElement('div');
+    title.className = 'ptitle';
+    title.textContent = post.title || 'Untitled';
+    if (post.css && post.css.trim()) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = 'css';
+      title.appendChild(badge);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'pmeta';
+    meta.textContent = [post.author || 'Anonymous', formatDate(post.createdAt)].filter(Boolean).join(' · ');
+
+    link.append(title, meta);
+    li.appendChild(link);
+    list.appendChild(li);
+  }
+})();
+</script>
+</body>
+</html>

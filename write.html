@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Write — Tele3ry</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23000'/><text x='16' y='22' font-family='Georgia,serif' font-size='18' font-weight='bold' text-anchor='middle' fill='%23fff'>T</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="index.html">Tele<span>3ry</span></a>
+  <nav class="nav">
+    <a href="index.html">Posts</a>
+    <a href="write.html">Write</a>
+  </nav>
+</header>
+
+<main class="page page-wide">
+  <div class="editor-head">
+    <h1>Write</h1>
+    <p>HTML content plus an optional stylesheet. The preview updates as you type.</p>
+  </div>
+
+  <form id="write-form" novalidate>
+    <div class="editor-grid">
+      <div>
+        <div class="field">
+          <label for="f-title">Title</label>
+          <input class="input title-input" id="f-title" name="title" type="text" maxlength="200" placeholder="An interesting title" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-author">Author</label>
+          <input class="input" id="f-author" name="author" type="text" maxlength="80" placeholder="Anonymous" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-content">Content (HTML)</label>
+          <textarea class="textarea" id="f-content" name="content" rows="9" spellcheck="false" placeholder="&lt;p&gt;Hello from &lt;strong&gt;Tele3ry&lt;/strong&gt;.&lt;/p&gt;"></textarea>
+        </div>
+        <div class="field">
+          <label for="f-css">CSS (optional — rendered after the base theme)</label>
+          <textarea class="textarea" id="f-css" name="css" rows="6" spellcheck="false" placeholder=".callout {&#10;  padding: 16px 18px;&#10;  border-radius: 12px;&#10;  background: linear-gradient(120deg, #6c5ce7, #00b8d4);&#10;  color: #fff;&#10;}"></textarea>
+        </div>
+        <div class="editor-actions">
+          <button class="btn" type="submit">Publish</button>
+          <button class="btn btn-ghost" type="button" id="clear-btn">Clear</button>
+          <span class="form-error" id="form-error" role="alert" hidden></span>
+        </div>
+        <p class="hint">Posts are stored in this browser. Use <em>Copy share link</em> on a published post to share it without a server. Scripts, event handlers, and <code>&lt;style&gt;</code> tags in content are stripped; the stylesheet from the second box is applied.</p>
+      </div>
+      <div class="preview-pane">
+        <div class="preview-label">Live preview</div>
+        <iframe class="preview-frame" id="preview" title="Live preview" sandbox="allow-same-origin"></iframe>
+      </div>
+    </div>
+  </form>
+</main>
+
+<script src="js/store.js"></script>
+<script>
+(() => {
+  'use strict';
+  const form = document.getElementById('write-form');
+  const titleEl = document.getElementById('f-title');
+  const authorEl = document.getElementById('f-author');
+  const contentEl = document.getElementById('f-content');
+  const cssEl = document.getElementById('f-css');
+  const errorEl = document.getElementById('form-error');
+  const preview = document.getElementById('preview');
+  const clearBtn = document.getElementById('clear-btn');
+
+  let baseCss = '';
+
+  function previewDoc() {
+    const title = escapeHTML(titleEl.value.trim() || 'Untitled');
+    const author = escapeHTML(authorEl.value.trim() || 'Anonymous');
+    const css = cssEl.value.replace(/<\/style/gi, '<\\/style');
+    const content = sanitizeHTML(contentEl.value);
+    return [
+      '<!doctype html>',
+      '<html lang="en">',
+      '<head>',
+      '<meta charset="utf-8">',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<base target="_blank">',
+      '<style>' + baseCss + '</style>',
+      '<style>' + css + '</style>',
+      '</head>',
+      '<body>',
+      '<header class="topbar"><span class="logo">Tele<span>3ry</span></span><span class="nav">Preview</span></header>',
+      '<main class="page">',
+      '<header class="post-header"><h1 class="post-title">' + title + '</h1><p class="post-meta">' + author + ' · Preview</p></header>',
+      '<article class="content">' + content + '</article>',
+      '<footer class="footer"><span>Tele3ry</span><span>Preview</span></footer>',
+      '</main>',
+      '</body>',
+      '</html>'
+    ].join('\n');
+  }
+
+  let timer = 0;
+  function schedulePreview() {
+    clearTimeout(timer);
+    timer = setTimeout(() => { preview.srcdoc = previewDoc(); }, 250);
+  }
+
+  for (const el of [titleEl, authorEl, contentEl, cssEl]) {
+    el.addEventListener('input', () => {
+      errorEl.hidden = true;
+      schedulePreview();
+    });
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const title = titleEl.value.trim();
+    if (!title) {
+      errorEl.textContent = 'A title is required.';
+      errorEl.hidden = false;
+      titleEl.focus();
+      return;
+    }
+    if (!contentEl.value.trim()) {
+      errorEl.textContent = 'Content is required.';
+      errorEl.hidden = false;
+      contentEl.focus();
+      return;
+    }
+    const post = publishPost({
+      title,
+      author: authorEl.value,
+      content: contentEl.value,
+      css: cssEl.value
+    });
+    location.href = 'post.html?s=' + encodeURIComponent(post.slug);
+  });
+
+  clearBtn.addEventListener('click', () => {
+    form.reset();
+    errorEl.hidden = true;
+    schedulePreview();
+    titleEl.focus();
+  });
+
+  fetch('css/base.css')
+    .then((res) => (res.ok ? res.text() : ''))
+    .catch(() => '')
+    .then((text) => {
+      baseCss = text;
+      preview.srcdoc = previewDoc();
+    });
+})();
+</script>
+</body>
+</html>
